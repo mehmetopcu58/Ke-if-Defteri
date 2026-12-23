@@ -115,32 +115,43 @@ class KesifViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val activeProjectData: StateFlow<ActiveProjectData> = _selectedProjectId
-        .flatMapLatest { pid ->
-            if (pid == null) {
-                flowOf(ActiveProjectData())
-            } else {
-                val base = combine(
-                    repository.observeProject(pid),
-                    repository.observeMedia(pid),
-                    repository.observeMeasurements(pid),
-                    repository.observeSketches(pid),
-                    repository.observeNotes(pid),
-                ) { project, media, measures, sketches, notes ->
-                    ActiveProjectData(
-                        project = project,
-                        media = media,
-                        measurements = measures,
-                        sketches = sketches,
-                        notes = notes,
-                    )
-                }
-                combine(base, repository.observeExports(pid)) { data, exports ->
-                    data.copy(exports = exports)
+    private val _activeProjectData = MutableStateFlow(ActiveProjectData())
+    val activeProjectData: StateFlow<ActiveProjectData> = _activeProjectData.asStateFlow()
+
+    private var projectObserveJob: Job? = null
+
+    private fun observeProjectData(pid: String?) {
+        projectObserveJob?.cancel()
+        projectObserveJob = null
+        // Synchronously clear previous project state so stale photos, measurements,
+        // sketches, or notes can never flash or leak into another project.
+        _activeProjectData.value = ActiveProjectData()
+        if (pid == null) return
+        projectObserveJob = viewModelScope.launch {
+            val base = combine(
+                repository.observeProject(pid),
+                repository.observeMedia(pid),
+                repository.observeMeasurements(pid),
+                repository.observeSketches(pid),
+                repository.observeNotes(pid),
+            ) { project, media, measures, sketches, notes ->
+                ActiveProjectData(
+                    project = project,
+                    media = media,
+                    measurements = measures,
+                    sketches = sketches,
+                    notes = notes,
+                )
+            }
+            combine(base, repository.observeExports(pid)) { data, exports ->
+                data.copy(exports = exports)
+            }.collect { data ->
+                if (_selectedProjectId.value == pid) {
+                    _activeProjectData.value = data
                 }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ActiveProjectData())
+    }
 
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
@@ -164,7 +175,10 @@ class KesifViewModel(
     }
 
     fun openProject(projectId: String) {
+        if (_isRecording.value) stopAudioRecording()
+        stopPlayback()
         _selectedProjectId.value = projectId
+        observeProjectData(projectId)
         _activeTab.value = 0
         _screen.value = AppScreen.ProjectDetail(projectId)
     }
@@ -173,6 +187,8 @@ class KesifViewModel(
         if (_isRecording.value) stopAudioRecording()
         stopPlayback()
         _selectedProjectId.value = null
+        observeProjectData(null)
+        _activeTab.value = 0
         _screen.value = AppScreen.ProjectList
     }
 
@@ -505,6 +521,7 @@ class KesifViewModel(
     }
 
     override fun onCleared() {
+        projectObserveJob?.cancel()
         recordTimerJob?.cancel()
         audioRecorder.stopSilently()
         audioPlayer.stop()

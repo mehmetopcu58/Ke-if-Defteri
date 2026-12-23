@@ -803,12 +803,12 @@ fun MeasurementDialog(
     onDismiss: () -> Unit,
     onSave: (label: String, value: Double, unit: String, note: String) -> Unit,
 ) {
-    var label by remember { mutableStateOf(initialLabel) }
-    var valueText by remember { mutableStateOf(initialValue) }
-    var unit by remember { mutableStateOf(initialUnit) }
-    var note by remember { mutableStateOf(initialNote) }
+    var label by remember(initialLabel, isEditing) { mutableStateOf(initialLabel) }
+    var valueText by remember(initialValue, isEditing) { mutableStateOf(initialValue) }
+    var unit by remember(initialUnit, isEditing) { mutableStateOf(initialUnit) }
+    var note by remember(initialNote, isEditing) { mutableStateOf(initialNote) }
     var unitExpanded by remember { mutableStateOf(false) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var errorMsg by remember(initialLabel, initialValue, isEditing) { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -918,8 +918,8 @@ fun TextNoteDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
-    var text by remember { mutableStateOf(initialText) }
-    var showError by remember { mutableStateOf(false) }
+    var text by remember(initialText, isEditing) { mutableStateOf(initialText) }
+    var showError by remember(initialText, isEditing) { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,

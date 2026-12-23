@@ -86,6 +86,7 @@ import com.example.ui.viewmodel.KesifViewModel
 
 @Composable
 fun ProjectDetailScreen(
+    expectedProjectId: String,
     data: ActiveProjectData,
     activeTab: Int,
     watermarkEnabled: Boolean,
@@ -99,7 +100,7 @@ fun ProjectDetailScreen(
     BackHandler(onBack = onBack)
 
     val context = LocalContext.current
-    val project = data.project
+    val project = data.project?.takeIf { it.id == expectedProjectId }
     if (project == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -107,20 +108,20 @@ fun ProjectDetailScreen(
         return
     }
 
-    var showEditProject by remember { mutableStateOf(false) }
-    var editedStatus by remember(project.status) { mutableStateOf(project.status) }
-    var showDeleteProject by remember { mutableStateOf(false) }
-    var showSummaryDialog by remember { mutableStateOf(false) }
-    var showMoreMenu by remember { mutableStateOf(false) }
+    var showEditProject by remember(project.id) { mutableStateOf(false) }
+    var editedStatus by remember(project.id, project.status) { mutableStateOf(project.status) }
+    var showDeleteProject by remember(project.id) { mutableStateOf(false) }
+    var showSummaryDialog by remember(project.id) { mutableStateOf(false) }
+    var showMoreMenu by remember(project.id) { mutableStateOf(false) }
 
-    var showAddMeasureDialog by remember { mutableStateOf(false) }
-    var measurePresetLabel by remember { mutableStateOf("") }
-    var editingMeasure by remember { mutableStateOf<MeasurementEntity?>(null) }
+    var showAddMeasureDialog by remember(project.id) { mutableStateOf(false) }
+    var measurePresetLabel by remember(project.id) { mutableStateOf("") }
+    var editingMeasure by remember(project.id) { mutableStateOf<MeasurementEntity?>(null) }
 
-    var showAddNoteDialog by remember { mutableStateOf(false) }
-    var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
+    var showAddNoteDialog by remember(project.id) { mutableStateOf(false) }
+    var editingNote by remember(project.id) { mutableStateOf<NoteEntity?>(null) }
 
-    var previewPhoto by remember { mutableStateOf<MediaItemEntity?>(null) }
+    var previewPhoto by remember(project.id) { mutableStateOf<MediaItemEntity?>(null) }
 
     // Camera capture launcher
     val takePictureLauncher = rememberLauncherForActivityResult(
@@ -500,7 +501,11 @@ fun ProjectDetailScreen(
             initialUnit = editingMeasure?.unit ?: "mm",
             initialNote = editingMeasure?.note ?: "",
             isEditing = editingMeasure != null,
-            onDismiss = { showAddMeasureDialog = false },
+            onDismiss = {
+                showAddMeasureDialog = false
+                editingMeasure = null
+                measurePresetLabel = ""
+            },
             onSave = { label, value, unit, note ->
                 val target = editingMeasure
                 if (target != null) {
@@ -509,6 +514,8 @@ fun ProjectDetailScreen(
                     viewModel.addMeasurement(project.id, label, value, unit, note)
                 }
                 showAddMeasureDialog = false
+                editingMeasure = null
+                measurePresetLabel = ""
             },
         )
     }
@@ -517,7 +524,10 @@ fun ProjectDetailScreen(
         TextNoteDialog(
             initialText = editingNote?.bodyText ?: "",
             isEditing = editingNote != null,
-            onDismiss = { showAddNoteDialog = false },
+            onDismiss = {
+                showAddNoteDialog = false
+                editingNote = null
+            },
             onSave = { text ->
                 val target = editingNote
                 if (target != null) {
@@ -526,6 +536,7 @@ fun ProjectDetailScreen(
                     viewModel.addTextNote(project.id, text)
                 }
                 showAddNoteDialog = false
+                editingNote = null
             },
         )
     }

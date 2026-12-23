@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
                                 searchQuery = searchQuery,
                                 onSearchChange = viewModel::updateSearchQuery,
                                 onCreateProject = { name, client ->
-                                    viewModel.createProject(name, client, openAfterCreate = false)
+                                    viewModel.createProject(name, client, openAfterCreate = true)
                                 },
                                 onOpenProject = viewModel::openProject,
                                 onDeleteProject = viewModel::deleteProject,
@@ -99,45 +99,52 @@ class MainActivity : ComponentActivity() {
                         }
 
                         is AppScreen.ProjectDetail -> {
-                            ProjectDetailScreen(
-                                data = activeData,
-                                activeTab = activeTab,
-                                watermarkEnabled = watermarkEnabled,
-                                isExporting = isExporting,
-                                isRecording = isRecording,
-                                recordingSeconds = recordingSeconds,
-                                playingNoteId = playingNoteId,
-                                viewModel = viewModel,
-                                onBack = viewModel::navigateBackFromDetail,
-                            )
+                            androidx.compose.runtime.key(current.projectId) {
+                                ProjectDetailScreen(
+                                    expectedProjectId = current.projectId,
+                                    data = activeData,
+                                    activeTab = activeTab,
+                                    watermarkEnabled = watermarkEnabled,
+                                    isExporting = isExporting,
+                                    isRecording = isRecording,
+                                    recordingSeconds = recordingSeconds,
+                                    playingNoteId = playingNoteId,
+                                    viewModel = viewModel,
+                                    onBack = viewModel::navigateBackFromDetail,
+                                )
+                            }
                         }
 
                         is AppScreen.SketchEditor -> {
-                            SketchEditorScreen(
-                                projectId = current.projectId,
-                                existing = current.sketch,
-                                outputDir = viewModel.getSketchOutputDir(current.projectId),
-                                onSaveSketch = viewModel::saveSketch,
-                                onBack = { viewModel.navigateBackToDetail(current.projectId) },
-                            )
+                            androidx.compose.runtime.key(current.projectId, current.sketch?.id) {
+                                SketchEditorScreen(
+                                    projectId = current.projectId,
+                                    existing = current.sketch,
+                                    outputDir = viewModel.getSketchOutputDir(current.projectId),
+                                    onSaveSketch = viewModel::saveSketch,
+                                    onBack = { viewModel.navigateBackToDetail(current.projectId) },
+                                )
+                            }
                         }
 
                         is AppScreen.PhotoAnnotator -> {
-                            SketchEditorScreen(
-                                projectId = current.projectId,
-                                backgroundPhoto = current.mediaItem,
-                                outputDir = viewModel.getPhotoOutputDir(current.projectId),
-                                onSaveAnnotatedPhoto = { file, w, h ->
-                                    viewModel.saveAnnotatedPhoto(
-                                        projectId = current.projectId,
-                                        sourceMedia = current.mediaItem,
-                                        outputFile = file,
-                                        widthPx = w,
-                                        heightPx = h,
-                                    )
-                                },
-                                onBack = { viewModel.navigateBackToDetail(current.projectId) },
-                            )
+                            androidx.compose.runtime.key(current.projectId, current.mediaItem.id) {
+                                SketchEditorScreen(
+                                    projectId = current.projectId,
+                                    backgroundPhoto = current.mediaItem,
+                                    outputDir = viewModel.getPhotoOutputDir(current.projectId),
+                                    onSaveAnnotatedPhoto = { file, w, h ->
+                                        viewModel.saveAnnotatedPhoto(
+                                            projectId = current.projectId,
+                                            sourceMedia = current.mediaItem,
+                                            outputFile = file,
+                                            widthPx = w,
+                                            heightPx = h,
+                                        )
+                                    },
+                                    onBack = { viewModel.navigateBackToDetail(current.projectId) },
+                                )
+                            }
                         }
                     }
                 }
