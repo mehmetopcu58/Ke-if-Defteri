@@ -1,0 +1,6 @@
+{
+  "name": "Keşif Defteri",
+  "description": "Saha keşif projeleri için fotoğraf, ölçü, kroki, sesli/yazılı not ve PDF/CSV/ZIP raporlama uygulaması",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
